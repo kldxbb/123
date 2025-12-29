@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>访问验证</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e6e6e6;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(25, 25, 40, 0.85);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(100, 100, 150, 0.2);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #ff8a00, #da1b60, #00b4d8);
+            z-index: 1;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 2.8rem;
+            background: linear-gradient(90deg, #ff8a00, #da1b60, #00b4d8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: 1.5px;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .auth-box {
+            background: rgba(30, 30, 50, 0.7);
+            border-radius: 15px;
+            padding: 35px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(100, 100, 150, 0.3);
+            transition: all 0.4s ease;
+        }
+        
+        .auth-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .auth-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #da1b60, #a31545);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 20px;
+            font-size: 1.8rem;
+            box-shadow: 0 5px 15px rgba(218, 27, 96, 0.3);
+        }
+        
+        .auth-header h2 {
+            font-size: 1.8rem;
+            color: #f0f0f0;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            color: #b0b0d0;
+        }
+        
+        .password-input {
+            width: 100%;
+            padding: 18px 20px;
+            background: rgba(20, 20, 35, 0.8);
+            border: 2px solid rgba(100, 100, 150, 0.4);
+            border-radius: 12px;
+            color: #f0f0f0;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+        
+        .password-input:focus {
+            outline: none;
+            border-color: #da1b60;
+            box-shadow: 0 0 0 3px rgba(218, 27, 96, 0.2);
+        }
+        
+        .password-input::placeholder {
+            color: #666699;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(90deg, #da1b60, #a31545);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        
+        .submit-btn:hover {
+            background: linear-gradient(90deg, #e91e63, #c2185b);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(218, 27, 96, 0.3);
+        }
+        
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+        
+        .message-box {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .error {
+            background: rgba(211, 47, 47, 0.2);
+            color: #ff6b6b;
+            border: 1px solid rgba(211, 47, 47, 0.4);
+        }
+        
+        .success {
+            background: rgba(56, 142, 60, 0.2);
+            color: #81c784;
+            border: 1px solid rgba(56, 142, 60, 0.4);
+        }
+        
+        .content-box {
+            background: rgba(30, 30, 50, 0.7);
+            border-radius: 15px;
+            padding: 40px;
+            border: 1px solid rgba(100, 100, 150, 0.3);
+            display: none;
+            animation: fadeIn 1s;
+            position: relative;
+        }
+        
+        .content-box::before {
+            content: '✦';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a2e;
+            color: #da1b60;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            border: 1px solid rgba(218, 27, 96, 0.4);
+        }
+        
+        .content-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .content-header h2 {
+            font-size: 2.2rem;
+            color: #ff8a00;
+            margin-bottom: 10px;
+        }
+        
+        .content-header p {
+            color: #b0b0d0;
+            font-size: 1.1rem;
+        }
+        
+        .content-body {
+            line-height: 1.8;
+            font-size: 1.2rem;
+            color: #e0e0e0;
+            white-space: pre-wrap;
+            padding: 25px;
+            background: rgba(20, 20, 35, 0.5);
+            border-radius: 12px;
+            border-left: 4px solid #00b4d8;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .content-body::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .content-body::-webkit-scrollbar-track {
+            background: rgba(20, 20, 35, 0.5);
+            border-radius: 10px;
+        }
+        
+        .content-body::-webkit-scrollbar-thumb {
+            background: #da1b60;
+            border-radius: 10px;
+        }
+        
+        .hint {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 0.95rem;
+            color: #8888aa;
+            opacity: 0.8;
+        }
+        
+        .attempts-counter {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #8888aa;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        
+        .shake {
+            animation: shake 0.5s;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(100, 100, 150, 0.2);
+            color: #666699;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px;
+            }
+            
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .auth-box, .content-box {
+                padding: 25px;
+            }
+            
+            .content-body {
+                font-size: 1.1rem;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✦ 访问验证 ✦</h1>
+            <p>此内容受保护，请输入正确的访问密码以查看隐藏信息</p>
+        </div>
+        
+        <div id="authSection" class="auth-box">
+            <div class="auth-header">
+                <div class="auth-icon">🔒</div>
+                <div>
+                    <h2>密码验证</h2>
+                    <p style="opacity: 0.7; font-size: 0.95rem; margin-top: 5px;">请提供访问凭证</p>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label for="password">访问密码</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    class="password-input" 
+                    placeholder="请输入密码..." 
+                    autocomplete="off"
+                />
+            </div>
+            
+            <button id="submitBtn" class="submit-btn">验证并查看内容</button>
+            
+            <div id="message" class="message-box"></div>
+            
+            <div class="hint">
+                <p>提示：密码是解谜的最后一步，仔细思考每一步的线索</p>
+            </div>
+            
+            <div id="attemptsInfo" class="attempts-counter">
+                尝试次数: <span id="attemptCount">0</span>
+            </div>
+        </div>
+        
+        <div id="contentSection" class="content-box">
+            <div class="content-header">
+                <h2>✨ 隐藏内容 ✨</h2>
+                <p>验证成功，这是你想看的信息</p>
+            </div>
+            <div id="secretContent" class="content-body">
+                <!-- 这里将显示你的心里话 -->
+            </div>
+            <div class="hint" style="margin-top: 25px;">
+                <p>信息访问时间: <span id="accessTime"></span></p>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>此页面为一次性访问验证页面 • 关闭后将无法直接查看内容</p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 配置区域 ====================
+        // 你可以修改以下三个变量来定制页面
+        
+        // 1. 设置你的访问密码（区分大小写）
+        const CORRECT_PASSWORD = "你预定的密码";
+        
+        // 2. 设置输入框的提示文字
+        const PLACEHOLDER_TEXT = "请输入从谜题中解出的密码...";
+        
+        // 3. 设置你想要显示的心里话
+        const SECRET_MESSAGE = `在这里写下你想说的心里话...
+
+这可以是一段很长的文字，支持多行和分段。
+
+你可以自由地表达你的想法、感受，或者任何想要传达的信息。
+
+页面已经设计为可以自动滚动，所以不用担心内容过长。
+
+祝一切顺利！`;
+        
+        // ==================== 逻辑代码 ====================
+        // 以下部分不建议修改，除非你了解JavaScript
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化元素引用
+            const passwordInput = document.getElementById('password');
+            const submitBtn = document.getElementById('submitBtn');
+            const messageBox = document.getElementById('message');
+            const authSection = document.getElementById('authSection');
+            const contentSection = document.getElementById('contentSection');
+            const secretContent = document.getElementById('secretContent');
+            const attemptCountElement = document.getElementById('attemptCount');
+            const accessTimeElement = document.getElementById('accessTime');
+            
+            // 设置输入框提示文字
+            passwordInput.placeholder = PLACEHOLDER_TEXT;
+            
+            // 初始化尝试次数
+            let attemptCount = 0;
+            let maxAttempts = 5;
+            updateAttemptCount();
+            
+            // 设置秘密消息
+            secretContent.textContent = SECRET_MESSAGE;
+            
+            // 提交按钮点击事件
+            submitBtn.addEventListener('click', validatePassword);
+            
+            // 输入框回车事件
+            passwordInput.addEventListener('keyup', function(event) {
+                if (event.key === 'Enter') {
+                    validatePassword();
+                }
+            });
+            
+            // 密码验证函数
+            function validatePassword() {
+                const userInput = passwordInput.value.trim();
+                
+                // 检查是否为空
+                if (!userInput) {
+                    showMessage("请输入密码", "error");
+                    passwordInput.classList.add('shake');
+                    setTimeout(() => passwordInput.classList.remove('shake'), 500);
+                    return;
+                }
+                
+                // 增加尝试次数
+                attemptCount++;
+                updateAttemptCount();
+                
+                // 检查尝试次数
+                if (attemptCount >= maxAttempts) {
+                    showMessage(`尝试次数过多，请重新加载页面再试`, "error");
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = "已锁定";
+                    submitBtn.style.background = "#555";
+                    return;
+                }
+                
+                // 验证密码
+                if (userInput === CORRECT_PASSWORD) {
+                    // 密码正确
+                    showMessage("验证成功！正在加载内容...", "success");
+                    
+                    // 记录访问时间
+                    const now = new Date();
+                    accessTimeElement.textContent = now.toLocaleString('zh-CN');
+                    
+                    // 延迟后显示内容（增加一点仪式感）
+                    setTimeout(() => {
+                        authSection.style.display = 'none';
+                        contentSection.style.display = 'block';
+                        
+                        // 滚动到内容区域
+                        contentSection.scrollIntoView({ behavior: 'smooth' });
+                    }, 1000);
+                } else {
+                    // 密码错误
+                    showMessage(`密码错误，请重试 (${attemptCount}/${maxAttempts})`, "error");
+                    passwordInput.value = '';
+                    passwordInput.classList.add('shake');
+                    setTimeout(() => passwordInput.classList.remove('shake'), 500);
+                    
+                    // 自动聚焦到输入框
+                    passwordInput.focus();
+                }
+            }
+            
+            // 显示消息函数
+            function showMessage(text, type) {
+                messageBox.textContent = text;
+                messageBox.className = "message-box " + type;
+                messageBox.style.display = 'block';
+                
+                // 3秒后隐藏消息（成功消息立即隐藏）
+                if (type === "error") {
+                    setTimeout(() => {
+                        messageBox.style.display = 'none';
+                    }, 3000);
+                } else {
+                    setTimeout(() => {
+                        messageBox.style.display = 'none';
+                    }, 2000);
+                }
+            }
+            
+            // 更新尝试次数显示
+            function updateAttemptCount() {
+                attemptCountElement.textContent = attemptCount;
+                
+                // 根据尝试次数改变颜色
+                if (attemptCount >= maxAttempts - 2) {
+                    attemptCountElement.style.color = "#ff6b6b";
+                    attemptCountElement.style.fontWeight = "bold";
+                } else if (attemptCount >= maxAttempts - 4) {
+                    attemptCountElement.style.color = "#ffcc00";
+                }
+            }
+            
+            // 页面加载后自动聚焦到密码输入框
+            passwordInput.focus();
+        });
+    </script>
+</body>
+</html>
